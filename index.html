@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grade 1-12 Calculator</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        .calculator {
+            background-color: #1e1e1e;
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 480px;
+        }
+
+        .display {
+            background-color: #2d2d2d;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 20px;
+            text-align: right;
+        }
+
+        .expression {
+            font-size: 1rem;
+            color: #a5a5a5;
+            min-height: 20px;
+            word-wrap: break-word;
+        }
+
+        .result {
+            font-size: 2rem;
+            font-weight: bold;
+            min-height: 40px;
+            word-wrap: break-word;
+        }
+
+        /* Animation for the calculated answer */
+        .fade-in-text {
+            animation: fadeInText 0.4s ease-in-out forwards;
+        }
+
+        @keyframes fadeInText {
+            from {
+                opacity: 0;
+                transform: translateY(6px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        /* Animation for buttons loading on start */
+        .btn {
+            background-color: #333333;
+            color: #ffffff;
+            border: none;
+            border-radius: 8px;
+            padding: 14px 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+            animation: fadeInBtn 0.6s ease-out forwards;
+            opacity: 0;
+        }
+
+        .btn:hover {
+            background-color: #444444;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
+        }
+
+        .btn-op {
+            background-color: #ff9500;
+            color: #ffffff;
+        }
+
+        .btn-op:hover {
+            background-color: #ffaa33;
+        }
+
+        .btn-func {
+            background-color: #007aff;
+        }
+
+        .btn-func:hover {
+            background-color: #3395ff;
+        }
+
+        .btn-clear {
+            background-color: #ff3b30;
+        }
+
+        .btn-clear:hover {
+            background-color: #ff6259;
+        }
+
+        @keyframes fadeInBtn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div class="calculator">
+    <div class="display">
+        <div id="expression" class="expression"></div>
+        <div id="result" class="result">0</div>
+    </div>
+
+    <div class="grid">
+        <button class="btn btn-func" onclick="appendFunc('sin(')">sin</button>
+        <button class="btn btn-func" onclick="appendFunc('cos(')">cos</button>
+        <button class="btn btn-func" onclick="appendFunc('tan(')">tan</button>
+        <button class="btn btn-func" onclick="appendFunc('log(')">log</button>
+        <button class="btn btn-func" onclick="appendFunc('ln(')">ln</button>
+
+        <button class="btn btn-func" onclick="appendOp('^')">xⁿ</button>
+        <button class="btn btn-func" onclick="appendFunc('sqrt(')">√</button>
+        <button class="btn btn-func" onclick="appendOp('(')">(</button>
+        <button class="btn btn-func" onclick="appendOp(')')">)</button>
+        <button class="btn btn-clear" onclick="clearDisplay()">AC</button>
+
+        <button class="btn" onclick="appendNum('7')">7</button>
+        <button class="btn" onclick="appendNum('8')">8</button>
+        <button class="btn" onclick="appendNum('9')">9</button>
+        <button class="btn btn-op" onclick="appendOp('÷')">÷</button>
+        <button class="btn btn-clear" onclick="deleteLast()">DEL</button>
+
+        <button class="btn" onclick="appendNum('4')">4</button>
+        <button class="btn" onclick="appendNum('5')">5</button>
+        <button class="btn" onclick="appendNum('6')">6</button>
+        <button class="btn btn-op" onclick="appendOp('×')">×</button>
+        <button class="btn btn-func" onclick="appendNum('π')">π</button>
+
+        <button class="btn" onclick="appendNum('1')">1</button>
+        <button class="btn" onclick="appendNum('2')">2</button>
+        <button class="btn" onclick="appendNum('3')">3</button>
+        <button class="btn btn-op" onclick="appendOp('-')">-</button>
+        <button class="btn btn-func" onclick="appendNum('e')">e</button>
+
+        <button class="btn" onclick="appendNum('0')">0</button>
+        <button class="btn" onclick="appendNum('.')">.</button>
+        <button class="btn btn-op" onclick="calculate()" style="grid-column: span 2; background-color: #34c759;">=</button>
+        <button class="btn btn-op" onclick="appendOp('+')">+</button>
+    </div>
+</div>
+
+<script>
+    // Stagger button fade-in animation on initial page load
+    document.addEventListener("DOMContentLoaded", () => {
+        const buttons = document.querySelectorAll('.btn');
+        buttons.forEach((btn, index) => {
+            btn.style.animationDelay = `${index * 0.02}s`;
+        });
+    });
+
+    let currentInput = '';
+    const exprDisplay = document.getElementById('expression');
+    const resultDisplay = document.getElementById('result');
+
+    // Keyboard support event listener
+    document.addEventListener('keydown', (event) => {
+        const key = event.key;
+
+        if (!isNaN(key) && key !== ' ') {
+            appendNum(key);
+        } else if (['+', '-', '(', ')', '.', '^'].includes(key)) {
+            appendOp(key);
+        } else if (key === '*') {
+            appendOp('×');
+        } else if (key === '/') {
+            event.preventDefault(); // Prevents quick-find in Firefox
+            appendOp('÷');
+        } else if (key === 'Enter' || key === '=') {
+            event.preventDefault();
+            calculate();
+        } else if (key === 'Backspace') {
+            deleteLast();
+        } else if (key === 'Escape') {
+            clearDisplay();
+        }
+    });
+
+    function appendNum(val) {
+        currentInput += val;
+        updateDisplay();
+    }
+
+    function appendOp(op) {
+        currentInput += op;
+        updateDisplay();
+    }
+
+    function appendFunc(func) {
+        currentInput += func;
+        updateDisplay();
+    }
+
+    function clearDisplay() {
+        currentInput = '';
+        exprDisplay.innerText = '';
+        triggerResultFade('0');
+    }
+
+    function deleteLast() {
+        currentInput = currentInput.slice(0, -1);
+        updateDisplay();
+    }
+
+    function updateDisplay() {
+        exprDisplay.innerText = currentInput;
+    }
+
+    function calculate() {
+        if (!currentInput) return;
+
+        try {
+            let parsed = currentInput
+                .replace(/÷/g, '/')
+                .replace(/×/g, '*')
+                .replace(/π/g, 'Math.PI')
+                .replace(/e/g, 'Math.E')
+                .replace(/\^/g, '**')
+                .replace(/sin\(/g, 'Math.sin(')
+                .replace(/cos\(/g, 'Math.cos(')
+                .replace(/tan\(/g, 'Math.tan(')
+                .replace(/log\(/g, 'Math.log10(')
+                .replace(/ln\(/g, 'Math.log(')
+                .replace(/sqrt\(/g, 'Math.sqrt(');
+
+            let evalResult = eval(parsed);
+
+            if (typeof evalResult === 'number' && !isNaN(evalResult)) {
+                evalResult = Math.round(evalResult * 1e8) / 1e8;
+                triggerResultFade(evalResult.toString());
+            } else {
+                triggerResultFade('Error');
+            }
+        } catch (e) {
+            triggerResultFade('Error');
+        }
+    }
+
+    function triggerResultFade(value) {
+        resultDisplay.classList.remove('fade-in-text');
+        void resultDisplay.offsetWidth; // Trigger reflow to restart animation
+        resultDisplay.innerText = value;
+        resultDisplay.classList.add('fade-in-text');
+    }
+</script>
+
+</body>
+</html>
